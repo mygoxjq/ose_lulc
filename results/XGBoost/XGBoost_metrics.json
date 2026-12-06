@@ -1,0 +1,74 @@
+{
+  "OA (%)": 100.0,
+  "AA (%)": 100.0,
+  "Kappa": 1.0,
+  "mIoU (%)": 100.0,
+  "Macro-F1 (%)": 100.0,
+  "Valid_Pixels": 34170,
+  "class_names": [
+    "冬小麦",
+    "玉米",
+    "果园林地",
+    "水体",
+    "建筑物",
+    "道路裸地"
+  ],
+  "per_class": [
+    {
+      "Class_ID": 1,
+      "Class_Name": "冬小麦",
+      "Support": 5673,
+      "Precision (%)": 100.0,
+      "Recall (%)": 100.0,
+      "F1 (%)": 100.0,
+      "IoU (%)": 100.0
+    },
+    {
+      "Class_ID": 2,
+      "Class_Name": "玉米",
+      "Support": 5708,
+      "Precision (%)": 100.0,
+      "Recall (%)": 100.0,
+      "F1 (%)": 100.0,
+      "IoU (%)": 100.0
+    },
+    {
+      "Class_ID": 3,
+      "Class_Name": "果园林地",
+      "Support": 5806,
+      "Precision (%)": 100.0,
+      "Recall (%)": 100.0,
+      "F1 (%)": 100.0,
+      "IoU (%)": 100.0
+    },
+    {
+      "Class_ID": 4,
+      "Class_Name": "水体",
+      "Support": 7519,
+      "Precision (%)": 100.0,
+      "Recall (%)": 100.0,
+      "F1 (%)": 100.0,
+      "IoU (%)": 100.0
+    },
+    {
+      "Class_ID": 5,
+      "Class_Name": "建筑物",
+      "Support": 3984,
+      "Precision (%)": 100.0,
+      "Recall (%)": 100.0,
+      "F1 (%)": 100.0,
+      "IoU (%)": 100.0
+    },
+    {
+      "Class_ID": 6,
+      "Class_Name": "道路裸地",
+      "Support": 5480,
+      "Precision (%)": 100.0,
+      "Recall (%)": 100.0,
+      "F1 (%)": 100.0,
+      "IoU (%)": 100.0
+    }
+  ],
+  "top_confused_pairs": [],
+  "top_confused_summary": "None"
+}

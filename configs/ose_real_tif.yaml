@@ -1,0 +1,90 @@
+# ==============================================================================
+# 真实东方慧眼 (OSE) 多/高光谱 GeoTIFF 影像细粒度分类评估配置示例
+# 支持自动剔除 945 nm (水汽) 与 1375 nm (卷云) 两个 40m 大气吸收通道
+# ==============================================================================
+
+experiment_name: "ose_real_scene_eval"
+output_dir: "results/ose_real_scene"
+seed: 42
+device: "cuda"
+use_amp: true
+
+dataset:
+  image_path: "data/ose_scene/ose_stack.tif"
+  label_path: "data/ose_scene/ose_gt.tif"
+  num_classes: 8
+  class_names:
+    - "水田"
+    - "旱地作物"
+    - "经济林果"
+    - "乔木林地"
+    - "草地"
+    - "水体坑塘"
+    - "城镇建筑"
+    - "道路与硬化面"
+
+bands:
+  mode: "drop_bands"
+  # 示例：东方慧眼 22 波段中心波长 (nm)，自动剔除 945 nm 与 1375 nm 通道保留 20 个有效波段
+  wavelengths_nm: [417, 443, 482, 560, 600, 620, 650, 660, 680, 712, 740, 751, 842, 865, 945, 986, 1030, 1240, 1375, 1610, 2130, 2200]
+  drop_wavelengths_nm: [945.0, 1375.0]
+  tol_nm: 8.0
+
+split:
+  split_mode: "spatial_block"              # 真实整幅卫星影像推荐空间块划分，防止邻近像元空间自相关泄漏
+  block_size: 32
+  train_ratio: 0.60
+  val_ratio: 0.15
+
+normalization:
+  mode: "percentile_zscore"
+  q_low: 1.0
+  q_high: 99.0
+
+training:
+  ml:
+    max_train_samples: 120000
+    max_val_samples: 40000
+    infer_batch_pixels: 250000
+  seg:
+    epochs: 80
+    batch_size: 4
+    grad_accum_steps: 4
+    tile_size: 256
+    train_stride: 192
+    samples_per_epoch: 256
+    infer_stride: 128
+    lr: 0.0008
+    weight_decay: 0.0001
+    patience: 15
+    encoder_weights: "imagenet"
+    pretrained: true
+  hsi:
+    epochs: 50
+    batch_size: 64
+    grad_accum_steps: 1
+    patch_size: 11
+    infer_batch_size: 1024
+    lr: 0.001
+    weight_decay: 0.0001
+    patience: 12
+    max_train_samples: 80000
+    max_val_samples: 30000
+
+profiler:
+  tile_hw: [256, 256]
+  warmup_runs: 10
+  seg_timed_runs: 30
+  hsi_timed_runs: 10
+  hsi_infer_batch_size: 1024
+
+models:
+  - {name: "RF", family: "ml", arch: "rf", enabled: true, params: {n_estimators: 200}}
+  - {name: "XGBoost", family: "ml", arch: "xgboost", enabled: true, params: {n_estimators: 300}}
+  - {name: "UNet", family: "seg", arch: "unet", enabled: true, params: {encoder_name: "resnet34"}}
+  - {name: "DeepLabV3Plus", family: "seg", arch: "deeplabv3plus", enabled: true, params: {encoder_name: "resnet34"}}
+  - {name: "SegFormer", family: "seg", arch: "segformer", enabled: true, params: {encoder_name: "mit_b2"}}
+  - {name: "UNetFormer", family: "seg", arch: "unetformer", enabled: true, params: {backbone_name: "resnet18"}}
+  - {name: "SSRN", family: "hsi", arch: "ssrn", enabled: true, params: {hidden_channels: 24}}
+  - {name: "HybridSN", family: "hsi", arch: "hybridsn", enabled: true, params: {dropout: 0.4}}
+  - {name: "SpectralFormer", family: "hsi", arch: "spectralformer", enabled: true, params: {band_group_size: 3, dim: 64, depth: 5}}

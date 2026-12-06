@@ -1,0 +1,162 @@
+# ==============================================================================
+# OSE-LULC-Bench 默认统一评估配置文件 (适配单卡 RTX 4060 8GB VRAM)
+# ==============================================================================
+
+experiment_name: "ose_default_benchmark"
+output_dir: "results"
+seed: 42
+device: "cuda"
+use_amp: true  # 默认开启 torch.amp.autocast('cuda', dtype=torch.bfloat16)
+
+# 1. 数据集与类别配置
+dataset:
+  image_path: "data/scene_image.tif"       # 支持 .tif / .tiff / .mat / .npy
+  label_path: "data/scene_gt.tif"          # 标签约定: 0=背景(忽略), 1..K=地物类别
+  data_key: null                           # 仅 .mat 可选指定三维影像键名（留空自动识别）
+  gt_key: null                             # 仅 .mat 可选指定二维标签键名（留空自动识别）
+  num_classes: 6
+  class_names:
+    - "冬小麦"
+    - "玉米"
+    - "果园林地"
+    - "水体"
+    - "建筑物"
+    - "道路裸地"
+
+# 2. 波段筛选与东方慧眼 (OSE) 光谱响应模拟配置
+bands:
+  mode: "identity"                         # 可选: 'identity' | 'drop_bands' | 'simulate_ose'
+  exclude_945nm: true                      # simulate_ose 模式下是否排除 945nm 水汽吸收波段 (true->15波段, false->16波段)
+  src_range_nm: [400.0, 1000.0]            # 连续高光谱源波长范围 (nm)
+  drop_wavelengths_nm: [945.0, 1375.0]     # drop_bands 模式下剔除的异常/大气波段中心波长 (nm)
+  drop_indices: []                         # drop_bands 模式下按 0-based 索引剔除的通道列表
+
+# 3. 统一数据划分配置（所有模型严格共享同一份掩膜）
+split:
+  split_mode: "spatial_block"              # 可选: 'spatial_block' (推荐防空间自相关泄漏) | 'stratified_pixel'
+  train_ratio: 0.20
+  val_ratio: 0.10
+  block_size: 24
+  min_train_per_class: 10
+  min_val_per_class: 5
+  # 若需加载已有外部固定划分掩膜，填写以下三项路径即可覆盖自动划分:
+  train_mask_path: null
+  val_mask_path: null
+  test_mask_path: null
+
+# 4. 防泄漏光谱归一化（严格仅在 train_mask 训练像元上拟合统计量）
+normalization:
+  mode: "zscore"                           # 可选: 'zscore' | 'percentile_minmax' | 'percentile_zscore'
+  q_low: 1.0
+  q_high: 99.0
+
+# 5. 三类模型训练与推理公共超参（8GB 显存安全默认值）
+training:
+  ml:
+    max_train_samples: 100000
+    max_val_samples: 30000
+    infer_batch_pixels: 200000
+  seg:
+    epochs: 60
+    batch_size: 4
+    grad_accum_steps: 2
+    tile_size: 256
+    train_stride: 128
+    samples_per_epoch: 128                 # 每轮随机裁剪次数（配合随机翻转与 90° 旋转增强）
+    infer_stride: 128
+    lr: 0.001
+    weight_decay: 0.0001
+    patience: 15
+    encoder_weights: "imagenet"            # 预训练权重开关: "imagenet" 或 null (离线设 null)
+    pretrained: true                       # UNetFormer timm 骨干预训练开关: true 或 false
+  hsi:
+    epochs: 50
+    batch_size: 64
+    grad_accum_steps: 1
+    patch_size: 11
+    infer_batch_size: 1024
+    lr: 0.001
+    weight_decay: 0.0001
+    patience: 12
+    max_train_samples: 80000
+    max_val_samples: 30000
+
+# 6. 统一图块计算效率评测配置 (以整张 256x256 = 65,536 像元为同口径基准)
+profiler:
+  tile_hw: [256, 256]
+  warmup_runs: 10
+  seg_timed_runs: 30
+  hsi_timed_runs: 10
+  hsi_infer_batch_size: 1024
+
+# 7. 待对比评估模型列表（按顺序依次运行）
+models:
+  - name: "RF"
+    family: "ml"
+    arch: "rf"
+    enabled: true
+    params:
+      n_estimators: 200
+
+  - name: "XGBoost"
+    family: "ml"
+    arch: "xgboost"
+    enabled: true
+    params:
+      n_estimators: 300
+      max_depth: 8
+      learning_rate: 0.08
+
+  - name: "UNet"
+    family: "seg"
+    arch: "unet"
+    enabled: true
+    params:
+      encoder_name: "resnet34"
+      # 若不单独覆盖 encoder_weights，默认继承 training.seg.encoder_weights
+
+  - name: "DeepLabV3Plus"
+    family: "seg"
+    arch: "deeplabv3plus"
+    enabled: true
+    params:
+      encoder_name: "resnet34"
+
+  - name: "SegFormer"
+    family: "seg"
+    arch: "segformer"
+    enabled: true
+    params:
+      encoder_name: "mit_b0"
+
+  - name: "UNetFormer"
+    family: "seg"
+    arch: "unetformer"
+    enabled: true
+    params:
+      backbone_name: "resnet18"
+      decode_dim: 128
+
+  - name: "SSRN"
+    family: "hsi"
+    arch: "ssrn"
+    enabled: true
+    params:
+      hidden_channels: 24
+
+  - name: "HybridSN"
+    family: "hsi"
+    arch: "hybridsn"
+    enabled: true
+    params:
+      dropout: 0.4
+
+  - name: "SpectralFormer"
+    family: "hsi"
+    arch: "spectralformer"
+    enabled: true
+    params:
+      band_group_size: 3
+      dim: 64
+      depth: 5
+      num_heads: 4

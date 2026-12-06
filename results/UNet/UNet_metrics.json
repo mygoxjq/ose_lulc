@@ -1,0 +1,115 @@
+{
+  "OA (%)": 78.11,
+  "AA (%)": 76.4,
+  "Kappa": 0.7322,
+  "mIoU (%)": 65.29,
+  "Macro-F1 (%)": 78.54,
+  "Valid_Pixels": 34170,
+  "class_names": [
+    "冬小麦",
+    "玉米",
+    "果园林地",
+    "水体",
+    "建筑物",
+    "道路裸地"
+  ],
+  "per_class": [
+    {
+      "Class_ID": 1,
+      "Class_Name": "冬小麦",
+      "Support": 5673,
+      "Precision (%)": 87.42,
+      "Recall (%)": 52.42,
+      "F1 (%)": 65.54,
+      "IoU (%)": 48.75
+    },
+    {
+      "Class_ID": 2,
+      "Class_Name": "玉米",
+      "Support": 5708,
+      "Precision (%)": 99.1,
+      "Recall (%)": 63.79,
+      "F1 (%)": 77.62,
+      "IoU (%)": 63.42
+    },
+    {
+      "Class_ID": 3,
+      "Class_Name": "果园林地",
+      "Support": 5806,
+      "Precision (%)": 78.04,
+      "Recall (%)": 91.87,
+      "F1 (%)": 84.39,
+      "IoU (%)": 73.0
+    },
+    {
+      "Class_ID": 4,
+      "Class_Name": "水体",
+      "Support": 7519,
+      "Precision (%)": 58.3,
+      "Recall (%)": 100.0,
+      "F1 (%)": 73.65,
+      "IoU (%)": 58.3
+    },
+    {
+      "Class_ID": 5,
+      "Class_Name": "建筑物",
+      "Support": 3984,
+      "Precision (%)": 99.96,
+      "Recall (%)": 68.05,
+      "F1 (%)": 80.97,
+      "IoU (%)": 68.03
+    },
+    {
+      "Class_ID": 6,
+      "Class_Name": "道路裸地",
+      "Support": 5480,
+      "Precision (%)": 97.01,
+      "Recall (%)": 82.3,
+      "F1 (%)": 89.05,
+      "IoU (%)": 80.26
+    }
+  ],
+  "top_confused_pairs": [
+    {
+      "true_id": 2,
+      "true_name": "玉米",
+      "pred_id": 4,
+      "pred_name": "水体",
+      "count": 1653,
+      "error_rate_pct": 28.96
+    },
+    {
+      "true_id": 1,
+      "true_name": "冬小麦",
+      "pred_id": 4,
+      "pred_name": "水体",
+      "count": 1395,
+      "error_rate_pct": 24.59
+    },
+    {
+      "true_id": 1,
+      "true_name": "冬小麦",
+      "pred_id": 3,
+      "pred_name": "果园林地",
+      "count": 1276,
+      "error_rate_pct": 22.49
+    },
+    {
+      "true_id": 5,
+      "true_name": "建筑物",
+      "pred_id": 4,
+      "pred_name": "水体",
+      "count": 1202,
+      "error_rate_pct": 30.17
+    },
+    {
+      "true_id": 6,
+      "true_name": "道路裸地",
+      "pred_id": 4,
+      "pred_name": "水体",
+      "count": 729,
+      "error_rate_pct": 13.3
+    }
+  ],
+  "top_confused_summary": "玉米->水体(1653px,29.0%); 冬小麦->水体(1395px,24.6%); 冬小麦->果园林地(1276px,22.5%); 建筑物->水体(1202px,30.2%); 道路裸地->水体(729px,13.3%)"
+}

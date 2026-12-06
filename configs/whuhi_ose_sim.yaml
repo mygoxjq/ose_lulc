@@ -1,0 +1,93 @@
+# ==============================================================================
+# WHU-Hi 系列高光谱公开数据集 (.mat) -> 东方慧眼 (OSE) 窄波段高斯 SRF 模拟配置示例
+# 例如: WHU-Hi-LongKou (550x400x270, 400-1000nm, 9 类农作物与地物)
+# ==============================================================================
+
+experiment_name: "whuhi_longkou_ose15_sim"
+output_dir: "results/whuhi_longkou_ose15"
+seed: 42
+device: "cuda"
+use_amp: true
+
+dataset:
+  image_path: "data/WHU-Hi-LongKou/WHU_Hi_LongKou.mat"
+  label_path: "data/WHU-Hi-LongKou/WHU_Hi_LongKou_gt.mat"
+  data_key: null
+  gt_key: null
+  num_classes: 9
+  class_names:
+    - "玉米 (Corn)"
+    - "棉花 (Cotton)"
+    - "芝麻 (Sesame)"
+    - "阔叶大豆 (Broad-leaf soybean)"
+    - "窄叶大豆 (Narrow-leaf soybean)"
+    - "水稻 (Rice)"
+    - "水体 (Water)"
+    - "道路与建筑 (Roads and houses)"
+    - "杂草混生区 (Mixed weed)"
+
+bands:
+  mode: "simulate_ose"
+  src_range_nm: [400.0, 1000.0]
+  exclude_945nm: true   # true -> 抽取除 945nm 水汽带外的 15 个东方慧眼窄波段; false -> 全部 16 个波段
+
+split:
+  split_mode: "spatial_block"              # 默认采用空间分块隔离划分，杜绝相邻像元空间自相关泄漏导致精度虚高
+  block_size: 24                           # 24x24 空间隔离网格块
+  train_ratio: 0.20
+  val_ratio: 0.10
+  min_train_per_class: 25
+  min_val_per_class: 10
+
+normalization:
+  mode: "percentile_zscore"
+  q_low: 0.5
+  q_high: 99.5
+
+training:
+  ml:
+    max_train_samples: 80000
+    max_val_samples: 30000
+    infer_batch_pixels: 200000
+  seg:
+    epochs: 80
+    batch_size: 4
+    grad_accum_steps: 2
+    tile_size: 256
+    train_stride: 128
+    samples_per_epoch: 128                 # 单景小幅面影像每轮动态随机裁剪 128 次 + 翻转/90°旋转增强，防止欠拟合
+    infer_stride: 128
+    lr: 0.001
+    weight_decay: 0.0001
+    patience: 15
+    encoder_weights: "imagenet"
+    pretrained: true
+  hsi:
+    epochs: 60
+    batch_size: 64
+    grad_accum_steps: 1
+    patch_size: 11
+    infer_batch_size: 1024
+    lr: 0.001
+    weight_decay: 0.0001
+    patience: 12
+    max_train_samples: 60000
+    max_val_samples: 25000
+
+profiler:
+  tile_hw: [256, 256]                      # 三类模型统一以整张 256x256 (65,536 像元) 为评测基准
+  warmup_runs: 10
+  seg_timed_runs: 30
+  hsi_timed_runs: 10
+  hsi_infer_batch_size: 1024
+
+models:
+  - {name: "RF", family: "ml", arch: "rf", enabled: true, params: {n_estimators: 200}}
+  - {name: "XGBoost", family: "ml", arch: "xgboost", enabled: true, params: {n_estimators: 300}}
+  - {name: "UNet", family: "seg", arch: "unet", enabled: true, params: {encoder_name: "resnet34"}}
+  - {name: "DeepLabV3Plus", family: "seg", arch: "deeplabv3plus", enabled: true, params: {encoder_name: "resnet34"}}
+  - {name: "SegFormer", family: "seg", arch: "segformer", enabled: true, params: {encoder_name: "mit_b0"}}
+  - {name: "UNetFormer", family: "seg", arch: "unetformer", enabled: true, params: {backbone_name: "resnet18"}}
+  - {name: "SSRN", family: "hsi", arch: "ssrn", enabled: true, params: {hidden_channels: 24}}
+  - {name: "HybridSN", family: "hsi", arch: "hybridsn", enabled: true, params: {dropout: 0.4}}
+  - {name: "SpectralFormer", family: "hsi", arch: "spectralformer", enabled: true, params: {band_group_size: 3, dim: 64, depth: 5}}
